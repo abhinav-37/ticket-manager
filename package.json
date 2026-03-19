@@ -1,0 +1,15 @@
+{
+  "name": "ticket-manager",
+  "version": "1.0.0",
+  "description": "Ticket Management Web App — TicketFlow",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["tickets", "management", "webapp"],
+  "author": "abhinav-37",
+  "license": "MIT"
+}

@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TicketFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --primary: #4F46E5;
+    --primary-hover: #6366F1;
+    --page-bg: #F8FAFC;
+    --card-bg: #FFFFFF;
+    --text-primary: #0F172A;
+    --text-secondary: #334155;
+    --text-muted: #94A3B8;
+    --border: #E2E8F0;
+    --selected-bg: #EEF2FF;
+    --sidebar-w: 240px;
+    --font-ui: 'Inter', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --shadow-sm: 0 1px 3px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
+    --shadow-md: 0 4px 12px rgba(15,23,42,0.10), 0 2px 4px rgba(15,23,42,0.06);
+    --shadow-xl: 0 20px 48px rgba(15,23,42,0.14), 0 8px 16px rgba(15,23,42,0.08);
+  }
+
+  html, body { height: 100%; font-family: var(--font-ui); background: var(--page-bg); color: var(--text-primary); font-size: 14px; line-height: 1.5; }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; height: 100vh; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--card-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    position: fixed;
+    left: 0; top: 0;
+    z-index: 100;
+  }
+  .sidebar-logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--primary);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .logo-text { font-size: 15px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+  .sidebar-nav { flex: 1; padding: 12px 12px 0; overflow-y: auto; }
+  .nav-section-label { font-size: 11px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; padding: 8px 8px 4px; margin-top: 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 100ms, color 100ms;
+    margin-bottom: 2px;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--page-bg); color: var(--text-primary); }
+  .nav-item.active { background: var(--selected-bg); color: var(--primary); }
+  .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+  .nav-badge { margin-left: auto; background: var(--primary); color: #fff; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 20px; }
+  .sidebar-bottom { padding: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .btn-new-ticket {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--primary); color: #fff;
+    border: none; border-radius: var(--radius-sm);
+    padding: 10px 16px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 120ms; width: 100%;
+    font-family: var(--font-ui);
+  }
+  .btn-new-ticket:hover { background: var(--primary-hover); }
+  .user-avatar-row { display: flex; align-items: center; gap: 10px; padding: 6px 4px; }
+  .avatar-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), #818CF8);
+    color: #fff; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .avatar-info { min-width: 0; }
+  .avatar-name { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .avatar-role { font-size: 12px; color: var(--text-muted); }
+
+  /* ── MAIN ── */
+  .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 64px;
+    display: flex; align-items: center; gap: 16px;
+    flex-shrink: 0;
+  }
+  .toolbar-title-block { display: flex; align-items: baseline; gap: 10px; margin-right: 8px; min-width: 0; }
+  .toolbar-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; white-space: nowrap; }
+  .ticket-count-badge { background: var(--page-bg); border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 20px; }
+  .search-wrap { position: relative; flex: 1; max-width: 280px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+  .search-input {
+    width: 100%; padding: 8px 12px 8px 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--page-bg);
+    font-family: var(--font-ui); font-size: 14px; color: var(--text-primary);
+    transition: border-color 150ms, box-shadow 150ms;
+    outline: none;
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+  .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.15); background: #fff; }
+  .filter-select, .sort-select {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--page-bg);
+    font-family: var(--font-ui); font-size: 13px; color: var(--text-secondary);
+    padding: 7px 28px 7px 10px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    outline: none; cursor: pointer;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .filter-select:focus, .sort-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.15); }
+  .toolbar-spacer { flex: 1; }
+
+  /* ── TICKET LIST AREA ── */
+  .content-area { flex: 1; overflow-y: auto; padding: 24px; }
+  .table-container { background: var(--card-bg); border-radius: var(--radius-md); border: 1px solid var(--border); overflow: hidden; box-shadow: var(--shadow-sm); }
+  .ticket-table { width: 100%; border-collapse: collapse; }
+  .ticket-table thead th {
+    text-align: left; padding: 12px 16px;
+    font-size: 12px; font-weight: 600; color: var(--text-muted);
+    letter-spacing: 0.04em; text-transform: uppercase;
+    background: var(--page-bg); border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .ticket-table thead th:first-child { padding-left: 20px; }
+  .ticket-table thead th:last-child { padding-right: 20px; }
+  .ticket-table tbody tr {
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 100ms;
+  }
+  .ticket-table tbody tr:last-child { border-bottom: none; }
+  .ticket-table tbody tr:hover { background: var(--page-bg); }
+  .ticket-table tbody tr.selected { background: var(--selected-bg); }
+  .ticket-table tbody td { padding: 0 16px; font-size: 14px; color: var(--text-secondary); vertical-align: middle; }
+  .ticket-table tbody td:first-child { padding-left: 20px; }
+  .ticket-table tbody td:last-child { padding-right: 20px; }
+
+  .ticket-id { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-muted); white-space: nowrap; }
+  .ticket-title-cell { font-weight: 500; color: var(--text-primary); max-width: 320px; }
+  .ticket-title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .ticket-created { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+
+  /* ── BADGES ── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .badge-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .badge-open { background: #DCFCE7; color: #166534; }
+  .badge-open .badge-dot { background: #22C55E; }
+  .badge-inprogress { background: #FEF3C7; color: #92400E; }
+  .badge-inprogress .badge-dot { background: #F59E0B; }
+  .badge-closed { background: #F1F5F9; color: #475569; }
+  .badge-closed .badge-dot { background: #94A3B8; }
+  .badge-high { background: #FEE2E2; color: #991B1B; }
+  .badge-medium { background: #FFEDD5; color: #9A3412; }
+  .badge-low { background: #DBEAFE; color: #1E40AF; }
+
+  /* ── ACTIONS BUTTON ── */
+  .actions-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); font-size: 18px;
+    padding: 4px 8px; border-radius: var(--radius-sm);
+    transition: background 100ms, color 100ms;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .actions-btn:hover { background: var(--border); color: var(--text-primary); }
+  .dropdown-menu {
+    position: absolute; right: 0; top: calc(100% + 4px);
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); box-shadow: var(--shadow-md);
+    min-width: 140px; z-index: 200;
+    overflow: hidden;
+  }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: background 80ms; color: var(--text-secondary);
+  }
+  .dropdown-item:hover { background: var(--page-bg); color: var(--text-primary); }
+  .dropdown-item.danger { color: #DC2626; }
+  .dropdown-item.danger:hover { background: #FEF2F2; color: #B91C1C; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 80px 24px; text-align: center; color: var(--text-muted);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-title { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  .empty-desc { font-size: 14px; max-width: 260px; line-height: 1.6; }
+
+  /* ── SKELETON ── */
+  .skeleton-row { height: 56px; border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 20px; gap: 16px; }
+  .skeleton-row:last-child { border-bottom: none; }
+  .skel { background: linear-gradient(90deg, #E2E8F0 25%, #F1F5F9 50%, #E2E8F0 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: 4px; }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* ── SLIDE-IN PANEL ── */
+  .panel-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    pointer-events: none;
+  }
+  .panel-overlay.open { pointer-events: auto; }
+  .panel-backdrop {
+    position: absolute; inset: 0;
+    background: rgba(15,23,42,0.25);
+    opacity: 0; transition: opacity 200ms ease-out;
+  }
+  .panel-overlay.open .panel-backdrop { opacity: 1; }
+  .panel {
+    position: absolute; right: 0; top: 0; bottom: 0;
+    width: 420px; background: var(--card-bg);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-xl);
+    transform: translateX(100%);
+    transition: transform 200ms ease-out;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-overlay.open .panel { transform: translateX(0); }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 20px 16px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-ticket-id { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--text-muted); }
+  .panel-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); padding: 4px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 100ms, color 100ms;
+  }
+  .panel-close:hover { background: var(--page-bg); color: var(--text-primary); }
+  .panel-body { flex: 1; overflow-y: auto; padding: 20px; }
+  .panel-title { font-size: 18px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; line-height: 1.4; letter-spacing: -0.3px; }
+  .panel-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.7; margin-bottom: 20px; white-space: pre-wrap; }
+  .panel-meta { display: flex; flex-direction: column; gap: 12px; background: var(--page-bg); border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 20px; }
+  .panel-meta-row { display: flex; align-items: center; gap: 8px; }
+  .panel-meta-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; width: 80px; flex-shrink: 0; }
+  .panel-footer { padding: 16px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; flex-shrink: 0; }
+  .panel-status-select {
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: #fff; font-family: var(--font-ui); font-size: 13px;
+    color: var(--text-secondary); padding: 6px 28px 6px 10px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+    outline: none; cursor: pointer; flex: 1;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .panel-status-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.15); }
+  .btn-update {
+    background: var(--primary); color: #fff; border: none;
+    border-radius: var(--radius-sm); padding: 8px 18px;
+    font-family: var(--font-ui); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 120ms; white-space: nowrap;
+  }
+  .btn-update:hover { background: var(--primary-hover); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 400;
+    background: rgba(15,23,42,0.35);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 180ms;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: var(--card-bg);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    width: 100%; max-width: 560px;
+    max-height: 90vh; overflow-y: auto;
+    transform: scale(0.96);
+    transition: transform 180ms;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--card-bg); z-index: 1;
+  }
+  .modal-title { font-size: 17px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.3px; }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted); padding: 4px;
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 100ms, color 100ms;
+  }
+  .modal-close:hover { background: var(--page-bg); color: var(--text-primary); }
+  .modal-body { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+  .form-input, .form-textarea, .form-select {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--page-bg);
+    font-family: var(--font-ui); font-size: 14px; color: var(--text-primary);
+    padding: 9px 12px;
+    outline: none; width: 100%;
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .form-textarea { resize: vertical; min-height: 96px; line-height: 1.6; }
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.15);
+    background: #fff;
+  }
+  .form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+    padding-right: 30px; cursor: pointer;
+  }
+  /* Segmented control for priority */
+  .segmented { display: flex; gap: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--page-bg); }
+  .segmented input[type="radio"] { display: none; }
+  .segmented label {
+    flex: 1; text-align: center; padding: 9px 8px;
+    font-size: 13px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; transition: background 100ms, color 100ms;
+    border-right: 1px solid var(--border);
+  }
+  .segmented label:last-of-type { border-right: none; }
+  .segmented input[type="radio"]:checked + label { background: var(--selected-bg); color: var(--primary); font-weight: 600; }
+  .segmented input#p-high:checked + label { background: #FEE2E2; color: #991B1B; }
+  .segmented input#p-medium:checked + label { background: #FFEDD5; color: #9A3412; }
+  .segmented input#p-low:checked + label { background: #DBEAFE; color: #1E40AF; }
+  .modal-footer { padding: 0 24px 24px; display: flex; justify-content: flex-end; gap: 10px; }
+  .btn-cancel {
+    background: var(--page-bg); color: var(--text-secondary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 9px 18px;
+    font-family: var(--font-ui); font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background 100ms;
+  }
+  .btn-cancel:hover { background: var(--border); }
+  .btn-create {
+    background: var(--primary); color: #fff; border: none;
+    border-radius: var(--radius-sm); padding: 9px 22px;
+    font-family: var(--font-ui); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 120ms;
+  }
+  .btn-create:hover { background: var(--primary-hover); }
+
+  /* ── TOASTS ── */
+  .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: var(--radius-md);
+    background: var(--text-primary); color: #fff;
+    font-size: 14px; font-weight: 500;
+    box-shadow: var(--shadow-md);
+    transform: translateX(120%); opacity: 0;
+    transition: transform 250ms cubic-bezier(0.34,1.56,0.64,1), opacity 250ms;
+    pointer-events: auto; min-width: 240px; max-width: 360px;
+  }
+  .toast.show { transform: translateX(0); opacity: 1; }
+  .toast.hiding { transform: translateX(120%); opacity: 0; }
+  .toast-icon { font-size: 16px; flex-shrink: 0; }
+  .toast.success { background: #166534; }
+  .toast.error { background: #991B1B; }
+
+  /* ── MOBILE BOTTOM NAV ── */
+  .bottom-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--card-bg); border-top: 1px solid var(--border);
+    z-index: 150; padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  }
+  .bottom-nav-items { display: flex; justify-content: space-around; }
+  .bottom-nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 12px; cursor: pointer; color: var(--text-muted);
+    min-width: 44px; min-height: 44px; justify-content: center;
+    font-size: 11px; font-weight: 500; border-radius: var(--radius-sm);
+    transition: color 100ms;
+  }
+  .bottom-nav-item.active { color: var(--primary); }
+  .bottom-nav-item svg { width: 20px; height: 20px; }
+  /* FAB */
+  .fab {
+    display: none;
+    position: fixed; bottom: calc(72px + env(safe-area-inset-bottom)); right: 20px;
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--primary); color: #fff;
+    border: none; box-shadow: var(--shadow-md);
+    font-size: 24px; cursor: pointer;
+    align-items: center; justify-content: center;
+    transition: background 120ms;
+    z-index: 151;
+  }
+  .fab:hover { background: var(--primary-hover); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .toolbar { padding: 0 16px; height: 56px; }
+    .toolbar-title { font-size: 16px; }
+    .toolbar-spacer, .filter-select, .sort-select { display: none; }
+    .search-wrap { max-width: none; }
+    .content-area { padding: 12px 12px calc(80px + env(safe-area-inset-bottom)) 12px; }
+    .table-container { display: none; }
+    .bottom-nav { display: block; }
+    .fab { display: flex; }
+    .panel { width: 100% !important; border-radius: var(--radius-lg) var(--radius-lg) 0 0; top: auto; height: 90vh; transform: translateY(100%); }
+    .panel-overlay.open .panel { transform: translateY(0); }
+    .mobile-card-list { display: block; }
+    .modal-overlay { align-items: flex-end; padding: 0; }
+    .modal { border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 95vh; max-width: 100%; }
+    .toast-container { bottom: calc(80px + env(safe-area-inset-bottom)); right: 12px; left: 12px; }
+    .toast { min-width: 0; }
+    .form-input, .form-textarea, .form-select { font-size: 16px; }
+    .search-input { font-size: 16px; }
+  }
+  @media (min-width: 641px) {
+    .mobile-card-list { display: none !important; }
+  }
+
+  /* Mobile card list */
+  .mobile-card-list { display: none; flex-direction: column; gap: 10px; }
+  .ticket-card {
+    background: var(--card-bg); border-radius: var(--radius-md);
+    border: 1px solid var(--border); padding: 14px 16px;
+    box-shadow: var(--shadow-sm); cursor: pointer;
+    transition: box-shadow 100ms, border-color 100ms;
+  }
+  .ticket-card:hover { box-shadow: var(--shadow-md); border-color: #C7D2FE; }
+  .ticket-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .ticket-card-title { font-size: 14px; font-weight: 600; color: var(--text-primary); line-height: 1.4; }
+  .ticket-card-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ticket-card-footer { display: flex; align-items: center; justify-content: space-between; }
+  .ticket-card-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+  .ticket-card-date { font-size: 12px; color: var(--text-muted); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">TF</div>
+      <span class="logo-text">TicketFlow</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu</div>
+      <div class="nav-item active" data-nav="tickets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 5v-2m0 0a2 2 0 00-8 0v2"/></svg>
+        Tickets
+        <span class="nav-badge" id="sidebar-count">0</span>
+      </div>
+      <div class="nav-item" data-nav="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" data-nav="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10m-6 10V4M6 20v-6"/></svg>
+        Reports
+      </div>
+      <div class="nav-item" data-nav="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Settings
+      </div>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="btn-new-ticket" id="new-ticket-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        New Ticket
+      </button>
+      <div class="user-avatar-row">
+        <div class="avatar-circle">U</div>
+        <div class="avatar-info">
+          <div class="avatar-name">Current User</div>
+          <div class="avatar-role">Admin</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="toolbar-title-block">
+        <span class="toolbar-title">Tickets</span>
+        <span class="ticket-count-badge" id="ticket-count">0 tickets</span>
+      </div>
+      <div class="search-wrap">
+        <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input class="search-input" type="search" id="search-input" placeholder="Search tickets…" autocomplete="off" />
+      </div>
+      <select class="filter-select" id="status-filter">
+        <option value="">All Status</option>
+        <option value="Open">Open</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Closed">Closed</option>
+      </select>
+      <select class="filter-select" id="priority-filter">
+        <option value="">All Priority</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+      <select class="sort-select" id="sort-select">
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="title-asc">Title A–Z</option>
+        <option value="title-desc">Title Z–A</option>
+        <option value="priority-high">Priority: High–Low</option>
+        <option value="priority-low">Priority: Low–High</option>
+      </select>
+      <div class="toolbar-spacer"></div>
+    </div>
+
+    <!-- CONTENT AREA -->
+    <div class="content-area" id="content-area">
+      <!-- Desktop table -->
+      <div class="table-container" id="table-container">
+        <div id="skeleton-rows"></div>
+        <table class="ticket-table" id="ticket-table" style="display:none">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Created</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ticket-tbody"></tbody>
+        </table>
+        <div id="empty-state" style="display:none">
+          <div class="empty-state">
+            <div class="empty-icon">🎫</div>
+            <div class="empty-title">No tickets found</div>
+            <div class="empty-desc">Create your first ticket or adjust your filters to see results.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile card list -->
+      <div class="mobile-card-list" id="mobile-card-list"></div>
+      <div id="mobile-empty" style="display:none">
+        <div class="empty-state">
+          <div class="empty-icon">🎫</div>
+          <div class="empty-title">No tickets found</div>
+          <div class="empty-desc">Tap the + button to create your first ticket.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV (mobile) -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-items">
+      <div class="bottom-nav-item active" data-nav="tickets">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 5v-2m0 0a2 2 0 00-8 0v2"/></svg>
+        Tickets
+      </div>
+      <div class="bottom-nav-item" data-nav="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="bottom-nav-item" data-nav="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10m-6 10V4M6 20v-6"/></svg>
+        Reports
+      </div>
+      <div class="bottom-nav-item" data-nav="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Settings
+      </div>
+    </div>
+  </nav>
+
+  <!-- FAB (mobile) -->
+  <button class="fab" id="fab-btn" title="New Ticket">+</button>
+</div>
+
+<!-- SLIDE-IN PANEL -->
+<div class="panel-overlay" id="panel-overlay">
+  <div class="panel-backdrop" id="panel-backdrop"></div>
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Ticket Details">
+    <div class="panel-header">
+      <span class="panel-ticket-id" id="panel-ticket-id">#TKT-0000</span>
+      <button class="panel-close" id="panel-close" aria-label="Close panel">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="panel-body">
+      <div class="panel-title" id="panel-title"></div>
+      <p class="panel-desc" id="panel-desc"></p>
+      <div class="panel-meta">
+        <div class="panel-meta-row">
+          <span class="panel-meta-label">Status</span>
+          <span id="panel-status-badge"></span>
+        </div>
+        <div class="panel-meta-row">
+          <span class="panel-meta-label">Priority</span>
+          <span id="panel-priority-badge"></span>
+        </div>
+        <div class="panel-meta-row">
+          <span class="panel-meta-label">Created</span>
+          <span id="panel-created" style="font-size:13px;color:var(--text-secondary)"></span>
+        </div>
+        <div class="panel-meta-row">
+          <span class="panel-meta-label">Updated</span>
+          <span id="panel-updated" style="font-size:13px;color:var(--text-secondary)"></span>
+        </div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <select class="panel-status-select" id="panel-status-select">
+        <option value="Open">Open</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Closed">Closed</option>
+      </select>
+      <button class="btn-update" id="panel-update-btn">Update Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE TICKET MODAL -->
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-label="Create Ticket">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <span class="modal-title">Create New Ticket</span>
+      <button class="modal-close" id="modal-close" aria-label="Close modal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="input-title">Title <span style="color:#DC2626">*</span></label>
+        <input class="form-input" type="text" id="input-title" placeholder="Short summary of the issue…" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-desc">Description</label>
+        <textarea class="form-textarea" id="input-desc" placeholder="Detailed description (optional)…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Priority</label>
+        <div class="segmented" role="radiogroup" aria-label="Priority">
+          <input type="radio" name="priority" id="p-high" value="High" />
+          <label for="p-high">🔴 High</label>
+          <input type="radio" name="priority" id="p-medium" value="Medium" checked />
+          <label for="p-medium">🟡 Medium</label>
+          <input type="radio" name="priority" id="p-low" value="Low" />
+          <label for="p-low">🔵 Low</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-status">Status</label>
+        <select class="form-select" id="input-status">
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Closed">Closed</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" id="modal-cancel">Cancel</button>
+      <button class="btn-create" id="modal-create">Create Ticket</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE & STORAGE
+// ═══════════════════════════════════════════════
+const STORAGE_KEY = 'ticketflow_tickets';
+let tickets = [];
+let nextId = 1;
+let currentPanelTicketId = null;
+let activeDropdown = null;
+
+function saveTickets() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ tickets, nextId }));
+}
+
+function loadTickets() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      tickets = data.tickets || [];
+      nextId = data.nextId || (tickets.length + 1);
+    }
+  } catch(e) { tickets = []; nextId = 1; }
+}
+
+function generateId() {
+  const id = `#TKT-${String(nextId).padStart(4, '0')}`;
+  nextId++;
+  saveTickets();
+  return id;
+}
+
+// ═══════════════════════════════════════════════
+//  BADGE HELPERS
+// ═══════════════════════════════════════════════
+function statusBadge(status) {
+  const cls = status === 'Open' ? 'badge-open' : status === 'In Progress' ? 'badge-inprogress' : 'badge-closed';
+  return `<span class="badge ${cls}"><span class="badge-dot"></span>${status}</span>`;
+}
+
+function priorityBadge(priority) {
+  const cls = priority === 'High' ? 'badge-high' : priority === 'Medium' ? 'badge-medium' : 'badge-low';
+  const dot = priority === 'High' ? '🔴' : priority === 'Medium' ? '🟡' : '🔵';
+  return `<span class="badge ${cls}">${dot} ${priority}</span>`;
+}
+
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function formatDateTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+// ═══════════════════════════════════════════════
+//  FILTERS & SORT
+// ═══════════════════════════════════════════════
+function getFiltered() {
+  const search = document.getElementById('search-input').value.trim().toLowerCase();
+  const statusF = document.getElementById('status-filter').value;
+  const priorityF = document.getElementById('priority-filter').value;
+  const sort = document.getElementById('sort-select').value;
+
+  let result = tickets.filter(t => {
+    if (search && !t.title.toLowerCase().includes(search)) return false;
+    if (statusF && t.status !== statusF) return false;
+    if (priorityF && t.priority !== priorityF) return false;
+    return true;
+  });
+
+  const pOrder = { High: 0, Medium: 1, Low: 2 };
+  result.sort((a, b) => {
+    switch(sort) {
+      case 'oldest': return new Date(a.createdAt) - new Date(b.createdAt);
+      case 'title-asc': return a.title.localeCompare(b.title);
+      case 'title-desc': return b.title.localeCompare(a.title);
+      case 'priority-high': return pOrder[a.priority] - pOrder[b.priority];
+      case 'priority-low': return pOrder[b.priority] - pOrder[a.priority];
+      default: return new Date(b.createdAt) - new Date(a.createdAt);
+    }
+  });
+  return result;
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════
+function render() {
+  const filtered = getFiltered();
+  const count = filtered.length;
+
+  // Update counts
+  document.getElementById('ticket-count').textContent = `${count} ticket${count !== 1 ? 's' : ''}`;
+  document.getElementById('sidebar-count').textContent = tickets.length;
+
+  renderDesktop(filtered);
+  renderMobile(filtered);
+}
+
+function renderDesktop(filtered) {
+  const table = document.getElementById('ticket-table');
+  const tbody = document.getElementById('ticket-tbody');
+  const emptyState = document.getElementById('empty-state');
+
+  if (filtered.length === 0) {
+    table.style.display = 'none';
+    emptyState.style.display = 'block';
+    return;
+  }
+
+  table.style.display = 'table';
+  emptyState.style.display = 'none';
+
+  tbody.innerHTML = filtered.map(t => `
+    <tr data-id="${t.id}" class="${currentPanelTicketId === t.id ? 'selected' : ''}">
+      <td><span class="ticket-id">${t.id}</span></td>
+      <td class="ticket-title-cell"><span class="ticket-title-text">${escHtml(t.title)}</span></td>
+      <td>${priorityBadge(t.priority)}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td class="ticket-created">${formatDate(t.createdAt)}</td>
+      <td style="width:48px;text-align:right">
+        <button class="actions-btn" data-id="${t.id}" aria-label="Actions for ${escHtml(t.title)}" title="Actions">⋯</button>
+      </td>
+    </tr>
+  `).join('');
+
+  // Row click → open panel (not on action btn)
+  tbody.querySelectorAll('tr').forEach(row => {
+    row.addEventListener('click', e => {
+      if (e.target.closest('.actions-btn') || e.target.closest('.dropdown-menu')) return;
+      openPanel(row.dataset.id);
+    });
+  });
+
+  // Actions buttons
+  tbody.querySelectorAll('.actions-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      toggleDropdown(btn);
+    });
+  });
+}
+
+function renderMobile(filtered) {
+  const list = document.getElementById('mobile-card-list');
+  const mobileEmpty = document.getElementById('mobile-empty');
+
+  if (filtered.length === 0) {
+    list.innerHTML = '';
+    mobileEmpty.style.display = 'block';
+    return;
+  }
+
+  mobileEmpty.style.display = 'none';
+  list.innerHTML = filtered.map(t => `
+    <div class="ticket-card" data-id="${t.id}">
+      <div class="ticket-card-header">
+        <div class="ticket-card-title">${escHtml(t.title)}</div>
+      </div>
+      <div class="ticket-card-badges">
+        ${statusBadge(t.status)}
+        ${priorityBadge(t.priority)}
+      </div>
+      <div class="ticket-card-footer">
+        <span class="ticket-card-id">${t.id}</span>
+        <span class="ticket-card-date">${formatDate(t.createdAt)}</span>
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.ticket-card').forEach(card => {
+    card.addEventListener('click', () => openPanel(card.dataset.id));
+  });
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════
+//  DROPDOWN
+// ═══════════════════════════════════════════════
+function toggleDropdown(btn) {
+  if (activeDropdown && activeDropdown.btn === btn) {
+    closeDropdown();
+    return;
+  }
+  closeDropdown();
+
+  const id = btn.dataset.id;
+  const ticket = tickets.find(t => t.id === id);
+  if (!ticket) return;
+
+  const menu = document.createElement('div');
+  menu.className = 'dropdown-menu';
+  menu.innerHTML = `
+    <div class="dropdown-item" data-action="view">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      View Details
+    </div>
+    <div class="dropdown-item danger" data-action="delete">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+      Delete Ticket
+    </div>
+  `;
+
+  btn.style.position = 'relative';
+  btn.appendChild(menu);
+
+  menu.querySelector('[data-action="view"]').addEventListener('click', e => {
+    e.stopPropagation();
+    closeDropdown();
+    openPanel(id);
+  });
+  menu.querySelector('[data-action="delete"]').addEventListener('click', e => {
+    e.stopPropagation();
+    closeDropdown();
+    deleteTicket(id);
+  });
+
+  activeDropdown = { btn, menu };
+}
+
+function closeDropdown() {
+  if (activeDropdown) {
+    activeDropdown.menu.remove();
+    activeDropdown = null;
+  }
+}
+
+document.addEventListener('click', () => closeDropdown());
+
+// ═══════════════════════════════════════════════
+//  CRUD
+// ═══════════════════════════════════════════════
+function createTicket(title, description, priority, status) {
+  const now = new Date().toISOString();
+  const ticket = {
+    id: generateId(),
+    title: title.trim(),
+    description: description.trim(),
+    priority,
+    status,
+    createdAt: now,
+    updatedAt: now
+  };
+  tickets.unshift(ticket);
+  saveTickets();
+  render();
+  showToast(`Ticket ${ticket.id} created`, 'success');
+  return ticket;
+}
+
+function updateTicketStatus(id, newStatus) {
+  const ticket = tickets.find(t => t.id === id);
+  if (!ticket) return;
+  ticket.status = newStatus;
+  ticket.updatedAt = new Date().toISOString();
+  saveTickets();
+  render();
+  if (currentPanelTicketId === id) refreshPanel(id);
+  showToast(`Status updated to "${newStatus}"`, 'success');
+}
+
+function deleteTicket(id) {
+  const ticket = tickets.find(t => t.id === id);
+  if (!ticket) return;
+  tickets = tickets.filter(t => t.id !== id);
+  saveTickets();
+  if (currentPanelTicketId === id) closePanel();
+  render();
+  showToast(`Ticket ${id} deleted`, 'success');
+}
+
+// ═══════════════════════════════════════════════
+//  SLIDE-IN PANEL
+// ═══════════════════════════════════════════════
+function openPanel(id) {
+  const ticket = tickets.find(t => t.id === id);
+  if (!ticket) return;
+  currentPanelTicketId = id;
+  fillPanel(ticket);
+  document.getElementById('panel-overlay').classList.add('open');
+  document.getElementById('panel').focus();
+  render(); // update selected row highlight
+}
+
+function closePanel() {
+  currentPanelTicketId = null;
+  document.getElementById('panel-overlay').classList.remove('open');
+  render();
+}
+
+function fillPanel(ticket) {
+  document.getElementById('panel-ticket-id').textContent = ticket.id;
+  document.getElementById('panel-title').textContent = ticket.title;
+  document.getElementById('panel-desc').textContent = ticket.description || 'No description provided.';
+  document.getElementById('panel-status-badge').innerHTML = statusBadge(ticket.status);
+  document.getElementById('panel-priority-badge').innerHTML = priorityBadge(ticket.priority);
+  document.getElementById('panel-created').textContent = formatDateTime(ticket.createdAt);
+  document.getElementById('panel-updated').textContent = formatDateTime(ticket.updatedAt);
+  document.getElementById('panel-status-select').value = ticket.status;
+}
+
+function refreshPanel(id) {
+  const ticket = tickets.find(t => t.id === id);
+  if (ticket) fillPanel(ticket);
+}
+
+document.getElementById('panel-close').addEventListener('click', closePanel);
+document.getElementById('panel-backdrop').addEventListener('click', closePanel);
+document.getElementById('panel-update-btn').addEventListener('click', () => {
+  if (!currentPanelTicketId) return;
+  const newStatus = document.getElementById('panel-status-select').value;
+  updateTicketStatus(currentPanelTicketId, newStatus);
+});
+
+// ═══════════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════════
+function openModal() {
+  document.getElementById('input-title').value = '';
+  document.getElementById('input-desc').value = '';
+  document.getElementById('input-status').value = 'Open';
+  document.querySelector('input[name="priority"][value="Medium"]').checked = true;
+  const overlay = document.getElementById('modal-overlay');
+  overlay.classList.add('open');
+  setTimeout(() => document.getElementById('input-title').focus(), 50);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+document.getElementById('new-ticket-btn').addEventListener('click', openModal);
+document.getElementById('fab-btn').addEventListener('click', openModal);
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+
+document.getElementById('modal-create').addEventListener('click', () => {
+  const title = document.getElementById('input-title').value.trim();
+  if (!title) {
+    document.getElementById('input-title').focus();
+    document.getElementById('input-title').style.borderColor = '#DC2626';
+    document.getElementById('input-title').style.boxShadow = '0 0 0 3px rgba(220,38,38,0.15)';
+    showToast('Title is required', 'error');
+    return;
+  }
+  document.getElementById('input-title').style.borderColor = '';
+  document.getElementById('input-title').style.boxShadow = '';
+  const desc = document.getElementById('input-desc').value;
+  const priority = document.querySelector('input[name="priority"]:checked').value;
+  const status = document.getElementById('input-status').value;
+  createTicket(title, desc, priority, status);
+  closeModal();
+});
+
+// Keyboard: Enter to submit modal, Escape to close
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('modal-overlay').classList.contains('open')) closeModal();
+    else if (document.getElementById('panel-overlay').classList.contains('open')) closePanel();
+  }
+});
+
+// ═══════════════════════════════════════════════
+//  FILTERS
+// ═══════════════════════════════════════════════
+['search-input','status-filter','priority-filter','sort-select'].forEach(id => {
+  document.getElementById(id).addEventListener('input', render);
+  document.getElementById(id).addEventListener('change', render);
+});
+
+// ═══════════════════════════════════════════════
+//  TOASTS
+// ═══════════════════════════════════════════════
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  const icon = type === 'success' ? '✓' : '✕';
+  toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${message}</span>`;
+  container.appendChild(toast);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => toast.classList.add('show'));
+  });
+  setTimeout(() => {
+    toast.classList.add('hiding');
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3200);
+}
+
+// ═══════════════════════════════════════════════
+//  SKELETON LOADER
+// ═══════════════════════════════════════════════
+function showSkeleton() {
+  const container = document.getElementById('skeleton-rows');
+  const skeletonHtml = Array(5).fill(0).map(() => `
+    <div class="skeleton-row">
+      <div class="skel" style="width:72px;height:14px;flex-shrink:0"></div>
+      <div class="skel" style="width:40%;height:14px;margin-left:8px"></div>
+      <div class="skel" style="width:70px;height:22px;border-radius:999px;margin-left:8px"></div>
+      <div class="skel" style="width:80px;height:22px;border-radius:999px;margin-left:8px"></div>
+      <div class="skel" style="width:80px;height:14px;margin-left:auto"></div>
+    </div>
+  `).join('');
+  container.innerHTML = skeletonHtml;
+  document.getElementById('ticket-table').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'none';
+}
+
+function hideSkeleton() {
+  document.getElementById('skeleton-rows').innerHTML = '';
+}
+
+// ═══════════════════════════════════════════════
+//  NAV (cosmetic only — no routing needed)
+// ═══════════════════════════════════════════════
+document.querySelectorAll('[data-nav]').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item[data-nav], .bottom-nav-item[data-nav]').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll(`[data-nav="${el.dataset.nav}"]`).forEach(n => n.classList.add('active'));
+  });
+});
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function init() {
+  showSkeleton();
+  // Simulate brief loading delay for skeleton demo
+  setTimeout(() => {
+    loadTickets();
+    hideSkeleton();
+    render();
+  }, 600);
+}
+
+init();
+</script>
+</body>
+</html>
